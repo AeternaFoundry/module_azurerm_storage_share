@@ -36,10 +36,26 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.storage_shares : (
+        (can(regex("^[0-9a-z-]+$", v.name))) && (length(v.name) >= 3 && length(v.name) <= 63) && (!can(regex("^-", v.name))) && (!can(regex("[-]{2,}", v.name)))
+      )
+    ])
+    error_message = "all of: only lowercase alphanumeric characters and hyphens allowed; must be between 3 and 63 characters; cannot begin with a hyphen; does not allow consecutive hyphens"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.storage_shares : (
         v.quota >= 1 && v.quota <= 102400
       )
     ])
     error_message = "must be between 1 and 102400"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.storage_shares : (
+        v.enabled_protocol == null || (contains(["SMB", "NFS"], v.enabled_protocol))
+      )
+    ])
+    error_message = "must be one of: SMB, NFS"
   }
   validation {
     condition = alltrue([
@@ -57,6 +73,14 @@ EOT
     ])
     error_message = "must not be empty"
   }
-  # Note: 9 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  validation {
+    condition = alltrue([
+      for k, v in var.storage_shares : (
+        v.access_tier == null || (contains(["Premium", "Hot", "Cool", "TransactionOptimized"], v.access_tier))
+      )
+    ])
+    error_message = "must be one of: Premium, Hot, Cool, TransactionOptimized"
+  }
+  # Note: 6 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
